@@ -16,9 +16,10 @@ export async function streamAdReportAnalysis(
   report: AdReport,
   comparison: AdReportComparison,
   campaignAnalysis: CampaignAnalysis,
-  growthComparison: GrowthLinkComparison
+  growthComparison: GrowthLinkComparison,
+  staffNote?: string
 ) {
   const model = getGeminiModel({ plainText: true, systemInstruction: SYSTEM_INSTRUCTION });
-  const prompt = buildAdReportAnalysisPrompt(report, comparison, campaignAnalysis, growthComparison);
+  const prompt = buildAdReportAnalysisPrompt(report, comparison, campaignAnalysis, growthComparison, staffNote);
   return model.generateContentStream(prompt);
 }

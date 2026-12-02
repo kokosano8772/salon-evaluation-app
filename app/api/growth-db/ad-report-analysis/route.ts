@@ -12,6 +12,7 @@ interface AnalyzeRequestBody {
   comparison: AdReportComparison;
   campaignAnalysis: CampaignAnalysis;
   growthComparison: GrowthLinkComparison;
+  staffNote?: string;
 }
 
 // /dashboard配下と同じくSupabase Authでログインしたスタッフのみ呼び出せる。
@@ -31,13 +32,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid request" }, { status: 400 });
   }
 
-  const { report, comparison, campaignAnalysis, growthComparison } = body;
+  const { report, comparison, campaignAnalysis, growthComparison, staffNote } = body;
   if (!report || !comparison || !campaignAnalysis || !growthComparison) {
     return NextResponse.json({ error: "report/comparison/campaignAnalysis/growthComparison は必須です" }, { status: 400 });
   }
 
   try {
-    const result = await streamAdReportAnalysis(report, comparison, campaignAnalysis, growthComparison);
+    const result = await streamAdReportAnalysis(report, comparison, campaignAnalysis, growthComparison, staffNote);
 
     const encoder = new TextEncoder();
     const readable = new ReadableStream({

@@ -26,6 +26,9 @@ export default function AdReportAIPanel({ storeId, platform, report, history, mo
 
   const [editedText, setEditedText] = useState(report.aiResult ?? "");
   const [editStatus, setEditStatus] = useState<EditStatus>("idle");
+  // AI分析生成時に、実際に把握してる背景（クリエイティブ変更・配信層の重複など）を
+  // 伝えられるようにする任意入力。保存はせず、生成の都度その場で使うだけでよい。
+  const [staffNote, setStaffNote] = useState("");
 
   // 月・プラットフォームの切り替えやAI生成完了で report.aiResult が変わったら編集欄も追従させる
   useEffect(() => {
@@ -47,7 +50,7 @@ export default function AdReportAIPanel({ storeId, platform, report, history, mo
       const res = await fetch("/api/growth-db/ad-report-analysis", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ report, comparison, campaignAnalysis, growthComparison }),
+        body: JSON.stringify({ report, comparison, campaignAnalysis, growthComparison, staffNote }),
       });
 
       if (!res.ok) {
@@ -73,7 +76,7 @@ export default function AdReportAIPanel({ storeId, platform, report, history, mo
       setErrorMsg(err instanceof Error ? err.message : "不明なエラー");
       setStatus("error");
     }
-  }, [storeId, platform, report, history, monthlyHistory, onSaved]);
+  }, [storeId, platform, report, history, monthlyHistory, onSaved, staffNote]);
 
   const saveEdit = useCallback(async () => {
     setEditStatus("saving");
@@ -103,6 +106,21 @@ export default function AdReportAIPanel({ storeId, platform, report, history, mo
           {status === "streaming" ? "生成中..." : status === "saving" ? "保存中..." : report.aiResult ? "再生成" : "AI分析を生成"}
         </button>
       </div>
+
+      {!isBusy && (
+        <div className="mt-3">
+          <p className="text-xs text-gray-400 mb-1.5">
+            運用担当者として把握してる背景があれば書いてください（任意。クリエイティブを変更した、配信層が重複してきている、等）
+          </p>
+          <textarea
+            value={staffNote}
+            onChange={(e) => setStaffNote(e.target.value)}
+            rows={2}
+            placeholder="例: 先月から配信画像を変更した／配信動画を見てる層が被ってきている"
+            className="w-full text-xs text-charcoal-700 leading-relaxed rounded-xl border border-gray-200 p-3 focus:outline-none focus:border-[#C4788A]"
+          />
+        </div>
+      )}
 
       {status === "error" && <p className="text-xs text-red-500 mt-3">{errorMsg}</p>}
 

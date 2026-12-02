@@ -29,9 +29,14 @@ export function buildAdReportAnalysisPrompt(
   report: AdReport,
   comparison: AdReportComparison,
   campaignAnalysis: CampaignAnalysis,
-  growthComparison: GrowthLinkComparison
+  growthComparison: GrowthLinkComparison,
+  staffNote?: string
 ): string {
   const lines: string[] = [];
+  // 前月のデータが無い（配信を始めたばかりの）場合、changePercentが全項目nullになり、
+  // AIが判断材料不足から「様子を見て〜」のような曖昧な提案に逃げがちだった。
+  // 判断材料が少ないこと自体は事実だが、提案のトーンだけは明確に指定する。
+  const isNewCampaign = comparison.clicks.changePercent === null;
   // レポート生成は翌月に行われるため「今月」は常に対象月とずれる（例: 11月に10月分を
   // 生成する）。相対表現は使わせず、必ずこの月数字（西暦なし）で言わせる。
   const monthLabel = formatMonthShortLabel(report.yearMonth);
@@ -110,6 +115,16 @@ export function buildAdReportAnalysisPrompt(
     if (growthComparison.averageUnitPrice) lines.push(`- 客単価: ${formatChange(growthComparison.averageUnitPrice, "yen")}`);
   }
 
+  if (staffNote && staffNote.trim()) {
+    lines.push("");
+    lines.push("## ④運用担当者からの背景情報（実際に行った変更・把握している状況）");
+    lines.push(staffNote.trim());
+    lines.push(
+      "この背景情報は事実として扱ってよい。該当する場合は、状況分析や提案の根拠として積極的に使うこと" +
+        "（例: 「クリエイティブを変更した」と書かれていれば、その変更が数値に影響した可能性に触れてよい）。"
+    );
+  }
+
   lines.push("");
   lines.push("---");
   lines.push("");
@@ -145,10 +160,19 @@ export function buildAdReportAnalysisPrompt(
       "・「クリック単価を抑制する」「リーチを強化する」のような目標・指標を言い換えただけの抽象的な提案は禁止。" +
       "渡されたデータだけから根拠づけられる、具体的なアクションを書くこと。" +
       "OK例:「ターゲット年齢層を〇〇歳中心に絞り込む」「配信時間を〇時〜〇時に絞る」「反応の良い〇〇キャンペーンへ比重を移す」。\n" +
-      "・広告クリエイティブ（画像・動画の中身やデザイン）については一切データを渡していないため、" +
-      "「画像を変更する」「動画の構成を変える」のようなクリエイティブの中身に関する提案は絶対に書かないこと（根拠のない作り話になるため）。\n" +
+      (staffNote && staffNote.trim()
+        ? "・広告クリエイティブ（画像・動画の中身やデザイン）については、上記「運用担当者からの背景情報」に記載がある範囲でのみ言及してよい。" +
+          "それ以外の、データとして渡されていないクリエイティブの中身についての推測は書かないこと。\n"
+        : "・広告クリエイティブ（画像・動画の中身やデザイン）については一切データを渡していないため、" +
+          "「画像を変更する」「動画の構成を変える」のようなクリエイティブの中身に関する提案は絶対に書かないこと（根拠のない作り話になるため）。\n") +
       "・キャンペーン名や年齢層など具体的な固有名詞を使うこと。文末は「〜はいかがでしょうか」「〜をおすすめいたします」" +
-      "「ぜひご検討ください」のような依頼・提案調にし、命令調は使わないこと。160字を超えそうな場合は文を削って必ず収めること。"
+      "「ぜひご検討ください」のような依頼・提案調にし、命令調は使わないこと。160字を超えそうな場合は文を削って必ず収めること。" +
+      (isNewCampaign
+        ? "\n・前月データが無く配信を始めたばかりのため、判断材料が少ない状態である。" +
+          "だからといって「様子を見ましょう」「今後の推移を見守ります」のような観察・様子見だけの提案は書かないこと。" +
+          "「このまま配信を継続し、来月以降のデータが集まり次第、年齢層やクリエイティブの最適化をご提案します」のように、" +
+          "今は現状の配信を継続する方針であることを前向きに伝える文章にすること。"
+        : "")
   );
   lines.push("");
   lines.push("文字数はレポートのレイアウトの都合で厳守してください。合計でも400字を超えないようにしてください。");
