@@ -17,6 +17,7 @@ interface AnalyzeRequestBody {
   homepageUrls?: NamedUrl[];
   hotpepperUrls?: NamedUrl[];
   recruitmentLpUrls?: NamedUrl[];
+  staffNote?: string;
 }
 
 // /dashboard配下と同じくSupabase Authでログインしたスタッフのみ呼び出せる。
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid request" }, { status: 400 });
   }
 
-  const { report, comparison, growthComparison, trend, homepageUrls, hotpepperUrls, recruitmentLpUrls } = body;
+  const { report, comparison, growthComparison, trend, homepageUrls, hotpepperUrls, recruitmentLpUrls, staffNote } = body;
   if (!report || !comparison || !growthComparison || !trend) {
     return NextResponse.json({ error: "report/comparison/growthComparison/trend は必須です" }, { status: 400 });
   }
@@ -51,7 +52,8 @@ export async function POST(request: Request) {
       trend,
       homepageUrls,
       hotpepperUrls,
-      recruitmentLpUrls
+      recruitmentLpUrls,
+      staffNote
     );
 
     const encoder = new TextEncoder();

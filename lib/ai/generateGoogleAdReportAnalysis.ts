@@ -21,7 +21,8 @@ export async function streamGoogleAdReportAnalysis(
   trend: YoyTrend,
   homepageUrls: NamedUrl[] = [],
   hotpepperUrls: NamedUrl[] = [],
-  recruitmentLpUrls: NamedUrl[] = []
+  recruitmentLpUrls: NamedUrl[] = [],
+  staffNote?: string
 ) {
   const model = getGeminiModel({
     plainText: true,
@@ -35,7 +36,8 @@ export async function streamGoogleAdReportAnalysis(
     trend,
     homepageUrls,
     hotpepperUrls,
-    recruitmentLpUrls
+    recruitmentLpUrls,
+    staffNote
   );
   return model.generateContentStream(prompt);
 }

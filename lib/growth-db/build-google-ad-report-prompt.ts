@@ -50,11 +50,15 @@ export function buildGoogleAdReportAnalysisPrompt(
   trend: YoyTrend,
   homepageUrls: NamedUrl[] = [],
   hotpepperUrls: NamedUrl[] = [],
-  recruitmentLpUrls: NamedUrl[] = []
+  recruitmentLpUrls: NamedUrl[] = [],
+  staffNote?: string
 ): string {
   const isRecruitment = report.category === "recruitment";
   const buttonLabel = isRecruitment ? "お問い合わせボタン" : "ご予約ボタン";
   const lines: string[] = [];
+  // Meta用（build-ad-report-prompt.ts）と同じ考え方。前月データが無い（配信開始直後の）
+  // 場合、提案が「様子を見て〜」のような曖昧なものに逃げがちなため、トーンを明示する。
+  const isNewCampaign = comparison.clicks.changePercent === null;
   // レポート生成は翌月に行われるため「今月」は常に対象月とずれる（例: 11月に10月分を
   // 生成する）。相対表現は使わせず、必ずこの月数字（西暦なし）で言わせる。
   const monthLabel = formatMonthShortLabel(report.yearMonth);
@@ -123,6 +127,16 @@ export function buildGoogleAdReportAnalysisPrompt(
     if (growthComparison.existingCustomers) lines.push(`- 既存客数: ${formatChange(growthComparison.existingCustomers, "number")}`);
   }
 
+  if (staffNote && staffNote.trim()) {
+    lines.push("");
+    lines.push("## 運用担当者からの背景情報（実際に行った変更・把握している状況）");
+    lines.push(staffNote.trim());
+    lines.push(
+      "この背景情報は事実として扱ってよい。該当する場合は、状況分析や提案の根拠として積極的に使うこと" +
+        "（例: 「クリエイティブを変更した」と書かれていれば、その変更が数値に影響した可能性に触れてよい）。"
+    );
+  }
+
   // 求人カテゴリは求人LP（募集要項専用ページ）を、集客カテゴリはホームページ・HPBを見る。
   // ページの性質が違うため、カテゴリを跨いで混ぜて渡さない。複数支店の場合はURLも複数になる。
   const relevantUrls = isRecruitment ? recruitmentLpUrls : [...homepageUrls, ...hotpepperUrls];
@@ -158,7 +172,10 @@ export function buildGoogleAdReportAnalysisPrompt(
       '・「〜についてご報告いたします」のような形式的な前置き・挨拶文で書き出さない。1文目からすぐ本題に入ること。\n' +
       `・月に言及する際は、西暦（「2026年7月」等の4桁の年）を書かず、必ず「${monthLabel}は」のように月の数字だけで言うこと。` +
       "「今月は」「先月は」「先月に引き続き」「今回は」のような相対的な言い方は、レポート作成月と対象月がずれて誤りになるため絶対に使わないこと。\n" +
-      "・広告クリエイティブ（画像・動画の中身やデザイン）については一切データを渡していないため、その中身に関する言及・提案は絶対に書かないこと。\n" +
+      (staffNote && staffNote.trim()
+        ? "・広告クリエイティブ（画像・動画の中身やデザイン）については、上記「運用担当者からの背景情報」に記載がある範囲でのみ言及してよい。" +
+          "それ以外の、データとして渡されていないクリエイティブの中身についての推測は書かないこと。\n"
+        : "・広告クリエイティブ（画像・動画の中身やデザイン）については一切データを渡していないため、その中身に関する言及・提案は絶対に書かないこと。\n") +
       "・出力はすべてプレーンテキストで、Markdown記法（**太字**、*斜体*、# 見出し、- 箇条書き等）は一切使わないこと" +
       "（見出しやアクション行を指示する \"## 〜\" \"- \" は、後述する構成マーカーとして使う場合のみ許可する）。\n" +
       "・出力は指定された4部構成の本文のみとすること。URLを確認した過程の説明、検討メモ、チェックリスト、英語での思考過程、" +
@@ -188,6 +205,11 @@ export function buildGoogleAdReportAnalysisPrompt(
       "「反応率を高める」のような目標・指標を言い換えただけの抽象的な提案は禁止。渡されたデータだけから根拠づけられる、具体的なアクションを書くこと" +
       "（例:「反応の良い〇〇歳向けの訴求を強化する」「〇〇という検索語句に合わせたページ内容を充実させる」）。" +
       "文末は「〜はいかがでしょうか」「〜をおすすめいたします」のような依頼・提案調にすること。" +
+      (isNewCampaign
+        ? "前月データが無く配信を始めたばかりで判断材料が少ないが、だからといって「様子を見ましょう」" +
+          "「今後の推移を見守ります」のような観察・様子見だけの提案は書かないこと。" +
+          "このまま配信を継続する方針であることを前向きに伝える提案にすること。"
+        : "") +
       "本文の後に1行空けて、この提案に関連する具体的なアクションを2つ、それぞれ「- 」で始めて1行ずつ書く。" +
       "各アクションは10〜14字程度の体言止めで、文字数を優先し内容を削ってでも絶対に16字を超えないこと" +
       "（例:「- 変更後メニューの予約状況確認」「- 今後の掲載内容の見直し」）。" +
