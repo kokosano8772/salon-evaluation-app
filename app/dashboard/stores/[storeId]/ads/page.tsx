@@ -33,12 +33,13 @@ export default function StoreAdsPage({ params }: { params: Promise<{ storeId: st
 
   useEffect(() => {
     if (!selectedMonth && !adReportsLoading) {
-      const platformMonths = adReports.filter((r) => r.platform === platform).map((r) => r.yearMonth).sort();
-      // 広告レポートは前月分を見るのが基本のため、データが無い場合は当月ではなく前月をデフォルトにする
-      setSelectedMonth(platformMonths.length > 0 ? platformMonths[platformMonths.length - 1] : shiftYearMonth(currentYearMonth(), -1));
+      // 広告レポートは常に「今月の前月」を見る・入力するのが基本（12月なら11月分、
+      // など）。同期済みデータの中で一番新しい月をデフォルトにしてしまうと、前月分が
+      // まだ同期されていない時に古い月がそのまま表示され続け、未同期に気付けなく
+      // なる。同期の有無に関わらず、常に実際の前月をデフォルトにする。
+      setSelectedMonth(shiftYearMonth(currentYearMonth(), -1));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adReportsLoading, adReports.length]);
+  }, [selectedMonth, adReportsLoading]);
 
   if (storeLoading || historyLoading || adReportsLoading || !store || !selectedMonth) {
     return <div className="card-luxury p-12 h-64 animate-pulse bg-gray-50" />;

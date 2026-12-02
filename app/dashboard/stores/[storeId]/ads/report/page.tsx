@@ -48,13 +48,14 @@ export default function StoreAdReportPage({ params, searchParams }: StoreAdRepor
 
   useEffect(() => {
     if (!selectedMonth && !reportsLoading) {
-      // 広告レポートは前月分を見るのが基本のため、データが無い場合は当月ではなく前月をデフォルトにする
-      setSelectedMonth(
-        platformReports.length > 0 ? platformReports[platformReports.length - 1].yearMonth : shiftYearMonth(currentYearMonth(), -1)
-      );
+      // 広告レポートは常に「今月の前月」を見るのが基本（12月なら11月分を作る、など）。
+      // 同期済みデータの中で一番新しい月を出してしまうと、前月分がまだ同期されて
+      // いない時に古い月がそのまま表示され続け、未同期に気付けなくなる
+      // （実際に指摘を受けた不具合）。同期の有無に関わらず、常に実際の前月を
+      // デフォルトにする。
+      setSelectedMonth(shiftYearMonth(currentYearMonth(), -1));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reportsLoading, platformReports.length, category]);
+  }, [selectedMonth, reportsLoading]);
 
   if (storeLoading || reportsLoading || !store || !selectedMonth) {
     return <div className="card-luxury p-12 h-64 animate-pulse bg-gray-50" />;
